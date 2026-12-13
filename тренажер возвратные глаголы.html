@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренажёр: возвратные глаголы (verbes pronominaux)</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --success: #16a34a;
+    --warn: #b45309;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(244, 246, 251, 0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+    padding: 16px 20px;
+  }
+  h1 {
+    margin: 0 0 12px;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  select, button { font: inherit; }
+  select {
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+  }
+  .btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.15s ease;
+  }
+  .btn:hover { border-color: #cbd5e1; background: #f8fafc; }
+  .btn.primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+  .btn.primary:hover { background: var(--primary-dark); }
+  .btn.success {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+  }
+  .btn.success:hover { filter: brightness(0.95); }
+  .btn:disabled { opacity: 0.65; cursor: default; }
+  #progress {
+    margin-left: auto;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .card.correct {
+    border-color: #86efac;
+    background: linear-gradient(180deg, #ffffff, #f0fdf4);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-block;
+    background: #eef2ff;
+    color: #3730a3;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .card h3 {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .instruction {
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .prompt {
+    margin: 8px 0 12px;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  textarea {
+    width: 100%;
+    min-height: 78px;
+    resize: vertical;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    font: inherit;
+    color: var(--text);
+    background: #fff;
+  }
+  textarea:focus {
+    outline: 2px solid #bfdbfe;
+    border-color: #93c5fd;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .feedback {
+    margin-top: 10px;
+    font-size: 14px;
+    min-height: 20px;
+    color: var(--muted);
+  }
+  .feedback.ok { color: var(--success); font-weight: 600; }
+  .feedback.warn { color: var(--warn); }
+  .answer {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    color: #334155;
+    font-size: 15px;
+  }
+  [hidden] { display: none !important; }
+  @media (max-width: 600px) {
+    header { padding: 12px; }
+    h1 { font-size: 18px; }
+    main { padding: 12px; }
+    .prompt { font-size: 16px; }
+    #progress { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Тренажёр: возвратные глаголы (verbes pronominaux)</h1>
+  <div class="toolbar">
+    <select id="sectionFilter" aria-label="Фильтр по упражнению">
+      <option value="all">Все упражнения</option>
+    </select>
+    <button class="btn" id="resetBtn" type="button">Сбросить прогресс</button>
+    <span id="progress">Засчитано: 0 / 0</span>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<script>
+const STORAGE_KEY = "pronominaux_trainer_correct_v1";
+
+const sectionMeta = {
+  ex1: {
+    title: "Упр. 1. Présent et futur simple",
+    instruction: "Напишите обе формы через запятую: сначала présent, затем futur simple. Пример: je me peigne, je me peignerai."
+  },
+  ex2: {
+    title: "Упр. 2. Passé composé",
+    instruction: "Поставьте глагол в passé composé (согласуйте причастие с подлежащим)."
+  },
+  ex3: {
+    title: "Упр. 3. Форма вопроса",
+    instruction: "Поставьте предложение в вопросительную форму: инверсия, est-ce que или интонация."
+  },
+  ex4: {
+    title: "Упр. 4. Возвратное местоимение",
+    instruction: "Вставьте нужное возвратное местоимение и напишите всё предложение целиком."
+  },
+  ex5: {
+    title: "Упр. 5. Impératif",
+    instruction: "Поставьте глагол в impératif для указанного лица."
+  },
+  ex6: {
+    title: "Упр. 6. Отрицательная форма",
+    instruction: "Поставьте предложение в отрицательную форму."
+  },
+  ex7: {
+    title: "Упр. 7. Логическое завершение",
+    instruction: "Допишите только недостающую часть, употребив подходящий глагол в impératif (s'approcher, s'arrêter, se reposer, se dépêcher, se laver, s'adresser, s'installer, s'entraîner). Возможны варианты."
+  },
+  ex8: {
+    title: "Упр. 8. Перевод",
+    instruction: "Переведите предложения на французский, употребляя возвратные глаголы."
+  }
+};
+
+const exercises = [
+  /* ===== ex 1 — présent et futur simple ===== */
+  { id: "e1_1", section: "ex1",
+    prompt: "Je (se peigner) avec ce peigne.",
+    answers: ["Je me peigne, je me peignerai"] },
+  { id: "e1_2", section: "ex1",
+    prompt: "Elle (se sentir) très seule ici.",
+    answers: ["Elle se sent, elle se sentira"] },
+  { id: "e1_3", section: "ex1",
+    prompt: "Tu (s'arrêter) ici.",
+    answers: ["Tu t'arrêtes, tu t'arrêteras"] },
+  { id: "e1_4", section: "ex1",
+    prompt: "Nous (se laver) à l'eau chaude.",
+    answers: ["Nous nous lavons, nous nous laverons"] },
+  { id: "e1_5", section: "ex1",
+    prompt: "Ils (se coucher) tôt.",
+    answers: ["Ils se couchent, ils se coucheront"] },
+  { id: "e1_6", section: "ex1",
+    prompt: "Vous (se reposer) mal.",
+    answers: ["Vous vous reposez, vous vous reposerez"] },
+  { id: "e1_7", section: "ex1",
+    prompt: "Nous (se diriger) vers la sortie.",
+    answers: ["Nous nous dirigeons, nous nous dirigerons"] },
+  { id: "e1_8", section: "ex1",
+    prompt: "J'espère que tout (se passer) très bien pour vous.",
+    answers: [
+      "Tout se passe, tout se passera",
+      "J'espère que tout se passe très bien pour vous, tout se passera très bien pour vous"
+    ] },
+  { id: "e1_9", section: "ex1",
+    prompt: "Nous (se souvenir) avec plaisir de ce beau voyage.",
+    answers: ["Nous nous souvenons, nous nous souviendrons"] },
+
+  /* ===== ex 2 — passé composé ===== */
+  { id: "e2_1", section: "ex2",
+    prompt: "Tu (se moquer) de tout le monde.",
+    answers: ["Tu t'es moqué de tout le monde", "Tu t'es moquée de tout le monde"] },
+  { id: "e2_2", section: "ex2",
+    prompt: "Elle (se réveiller) tard.",
+    answers: ["Elle s'est réveillée tard"] },
+  { id: "e2_3", section: "ex2",
+    prompt: "Vous ne (se tromper) pas.",
+    answers: [
+      "Vous ne vous êtes pas trompé",
+      "Vous ne vous êtes pas trompée",
+      "Vous ne vous êtes pas trompés",
+      "Vous ne vous êtes pas trompées"
+    ] },
+  { id: "e2_4", section: "ex2",
+    prompt: "Je (se reposer) bien.",
+    answers: ["Je me suis bien reposé", "Je me suis bien reposée"] },
+  { id: "e2_5", section: "ex2",
+    prompt: "Nous ne (se baigner) jamais dans cette rivière.",
+    answers: [
+      "Nous ne nous sommes jamais baignés dans cette rivière",
+      "Nous ne nous sommes jamais baignées dans cette rivière"
+    ] },
+  { id: "e2_6", section: "ex2",
+    prompt: "Nous (se mettre) à rire en l'entendant parler.",
+    answers: [
+      "Nous nous sommes mis à rire en l'entendant parler",
+      "Nous nous sommes mises à rire en l'entendant parler"
+    ] },
+  { id: "e2_7", section: "ex2",
+    prompt: "Tu (se coucher) trop tard.",
+    answers: ["Tu t'es couché trop tard", "Tu t'es couchée trop tard"] },
+  { id: "e2_8", section: "ex2",
+    prompt: "Je ne (s'habituer) pas encore à vivre seule à la campagne.",
+    answers: [
+      "Je ne me suis pas encore habituée à vivre seule à la campagne",
+      "Je ne me suis pas encore habitué à vivre seule à la campagne"
+    ] },
+  { id: "e2_9", section: "ex2",
+    prompt: "La pluie (s'arrêter) vers le soir.",
+    answers: ["La pluie s'est arrêtée vers le soir"] },
+  { id: "e2_10", section: "ex2",
+    prompt: "Elle (se marier) avec l'ami de son frère.",
+    answers: ["Elle s'est mariée avec l'ami de son frère"] },
+
+  /* ===== ex 3 — forme interrogative ===== */
+  { id: "e3_1", section: "ex3",
+    prompt: "Tu t'intéresses à ce problème.",
+    answers: [
+      "T'intéresses-tu à ce problème ?",
+      "Est-ce que tu t'intéresses à ce problème ?",
+      "Tu t'intéresses à ce problème ?"
+    ] },
+  { id: "e3_2", section: "ex3",
+    prompt: "Vous vous souviendrez de votre promesse.",
+    answers: [
+      "Vous souviendrez-vous de votre promesse ?",
+      "Est-ce que vous vous souviendrez de votre promesse ?"
+    ] },
+  { id: "e3_3", section: "ex3",
+    prompt: "Ils se verront dimanche.",
+    answers: [
+      "Se verront-ils dimanche ?",
+      "Est-ce qu'ils se verront dimanche ?"
+    ] },
+  { id: "e3_4", section: "ex3",
+    prompt: "Je m'habille légèrement.",
+    answers: [
+      "M'habillé-je légèrement ?",
+      "Est-ce que je m'habille légèrement ?",
+      "Je m'habille légèrement ?"
+    ] },
+  { id: "e3_5", section: "ex3",
+    prompt: "Vous vous êtes baignés dans la mer.",
+    answers: [
+      "Vous êtes-vous baignés dans la mer ?",
+      "Est-ce que vous vous êtes baignés dans la mer ?"
+    ] },
+  { id: "e3_6", section: "ex3",
+    prompt: "Elle s'est fâchée contre nous.",
+    answers: [
+      "S'est-elle fâchée contre nous ?",
+      "Est-ce qu'elle s'est fâchée contre nous ?"
+    ] },
+  { id: "e3_7", section: "ex3",
+    prompt: "Tu t'es présenté à l'examen hier.",
+    answers: [
+      "T'es-tu présenté à l'examen hier ?",
+      "Est-ce que tu t'es présenté à l'examen hier ?"
+    ] },
+  { id: "e3_8", section: "ex3",
+    prompt: "Ils se sont déjà couchés.",
+    answers: [
+      "Se sont-ils déjà couchés ?",
+      "Est-ce qu'ils se sont déjà couchés ?"
+    ] },
+  { id: "e3_9", section: "ex3",
+    prompt: "Je me suis trompé.",
+    answers: [
+      "Me suis-je trompé ?",
+      "Est-ce que je me suis trompé ?",
+      "Je me suis trompé ?"
+    ] },
+
+  /* ===== ex 4 — pronom réfléchi ===== */
+  { id: "e4_1", section: "ex4",
+    prompt: "Nous voulons ... adresser au directeur.",
+    answers: ["Nous voulons nous adresser au directeur"] },
+  { id: "e4_2", section: "ex4",
+    prompt: "J'aime ... promener seul.",
+    answers: ["J'aime me promener seul"] },
+  { id: "e4_3", section: "ex4",
+    prompt: "Vous devez ... dépêcher.",
+    answers: ["Vous devez vous dépêcher"] },
+  { id: "e4_4", section: "ex4",
+    prompt: "Tu as raison de ... en occuper.",
+    answers: ["Tu as raison de t'en occuper"] },
+  { id: "e4_5", section: "ex4",
+    prompt: "Nous décidons de ne pas ... mêler de cette affaire.",
+    answers: ["Nous décidons de ne pas nous mêler de cette affaire"] },
+  { id: "e4_6", section: "ex4",
+    prompt: "Vous ne devez pas ... moquer d'elle.",
+    answers: ["Vous ne devez pas vous moquer d'elle"] },
+  { id: "e4_7", section: "ex4",
+    prompt: "Puis-je ... installer sur ce banc ?",
+    answers: ["Puis-je m'installer sur ce banc ?"] },
+  { id: "e4_8", section: "ex4",
+    prompt: "J'avais peur de ... approcher de lui.",
+    answers: ["J'avais peur de m'approcher de lui"] },
+  { id: "e4_9", section: "ex4",
+    prompt: "Pourquoi ne veux-tu pas ... présenter à l'examen ?",
+    answers: ["Pourquoi ne veux-tu pas te présenter à l'examen ?"] },
+  { id: "e4_10", section: "ex4",
+    prompt: "J'ai décidé de ne pas ... opposer à leur mariage.",
+    answers: ["J'ai décidé de ne pas m'opposer à leur mariage"] },
+  { id: "e4_11", section: "ex4",
+    prompt: "Je te prie de ... montrer plus gentille avec nos hôtes.",
+    answers: ["Je te prie de te montrer plus gentille avec nos hôtes"] },
+
+  /* ===== ex 5 — impératif ===== */
+  { id: "e5_1", section: "ex5",
+    prompt: "tu — se calmer",
+    answers: ["Calme-toi"] },
+  { id: "e5_2", section: "ex5",
+    prompt: "tu — se lever vite",
+    answers: ["Lève-toi vite"] },
+  { id: "e5_3", section: "ex5",
+    prompt: "vous — se rappeler sa promesse",
+    answers: ["Rappelez-vous sa promesse"] },
+  { id: "e5_4", section: "ex5",
+    prompt: "vous — se servir d'un dictionnaire",
+    answers: ["Servez-vous d'un dictionnaire"] },
+  { id: "e5_5", section: "ex5",
+    prompt: "vous — s'arranger pour ne pas être en retard",
+    answers: ["Arrangez-vous pour ne pas être en retard"] },
+  { id: "e5_6", section: "ex5",
+    prompt: "nous — se mettre à table",
+    answers: ["Mettons-nous à table"] },
+  { id: "e5_7", section: "ex5",
+    prompt: "nous — se réunir demain",
+    answers: ["Réunissons-nous demain"] },
+  { id: "e5_8", section: "ex5",
+    prompt: "nous — s'entraîner régulièrement",
+    answers: ["Entraînons-nous régulièrement"] },
+
+  /* ===== ex 6 — forme négative ===== */
+  { id: "e6_1", section: "ex6",
+    prompt: "Levez-vous.",
+    answers: ["Ne vous levez pas"] },
+  { id: "e6_2", section: "ex6",
+    prompt: "Arrête-toi.",
+    answers: ["Ne t'arrête pas"] },
+  { id: "e6_3", section: "ex6",
+    prompt: "Dépêchons-nous.",
+    answers: ["Ne nous dépêchons pas"] },
+  { id: "e6_4", section: "ex6",
+    prompt: "Approchez-vous de la fenêtre.",
+    answers: ["Ne vous approchez pas de la fenêtre"] },
+  { id: "e6_5", section: "ex6",
+    prompt: "Essuie-toi avec cette serviette.",
+    answers: ["Ne t'essuie pas avec cette serviette"] },
+  { id: "e6_6", section: "ex6",
+    prompt: "Éloignez-vous.",
+    answers: ["Ne vous éloignez pas"] },
+  { id: "e6_7", section: "ex6",
+    prompt: "Cache-toi.",
+    answers: ["Ne te cache pas"] },
+  { id: "e6_8", section: "ex6",
+    prompt: "Opposons-nous à ce projet.",
+    answers: ["Ne nous opposons pas à ce projet"] },
+
+  /* ===== ex 7 — fin logique ===== */
+  { id: "e7_1", section: "ex7",
+    prompt: "Je vois que vous tombez de fatigue, ...",
+    answers: ["reposez-vous"] },
+  { id: "e7_2", section: "ex7",
+    prompt: "Prenez vos serviettes de toilette et ...",
+    answers: ["lavez-vous"] },
+  { id: "e7_3", section: "ex7",
+    prompt: "Le soir approche, ...",
+    answers: ["dépêchez-vous", "dépêchons-nous"] },
+  { id: "e7_4", section: "ex7",
+    prompt: "Si vous voulez savoir les détails, ...",
+    answers: [
+      "adressez-vous au bureau d'information",
+      "adressez-vous au guichet",
+      "adressez-vous"
+    ] },
+  { id: "e7_5", section: "ex7",
+    prompt: "Nous devons gagner ce match, ...",
+    answers: ["entraînons-nous", "entraînez-vous"] },
+  { id: "e7_6", section: "ex7",
+    prompt: "Je voudrais prendre une photo, ...",
+    answers: ["arrêtez-vous un instant", "approchez-vous"] },
+  { id: "e7_7", section: "ex7",
+    prompt: "C'est un endroit très calme, ...",
+    answers: ["installons-nous ici", "installons-nous"] },
+  { id: "e7_8", section: "ex7",
+    prompt: "Si tu veux voir mieux, ...",
+    answers: ["approche-toi"] },
+
+  /* ===== ex 8 — traduction ===== */
+  { id: "e8_1", section: "ex8",
+    prompt: "Вы ложитесь поздно?",
+    answers: ["Vous vous couchez tard ?", "Est-ce que vous vous couchez tard ?"] },
+  { id: "e8_2", section: "ex8",
+    prompt: "Когда вы легли вчера?",
+    answers: [
+      "Quand vous êtes-vous couchés hier ?",
+      "Quand est-ce que vous vous êtes couchés hier ?"
+    ] },
+  { id: "e8_3", section: "ex8",
+    prompt: "Почему ты все время останавливаешься?",
+    answers: [
+      "Pourquoi t'arrêtes-tu tout le temps ?",
+      "Pourquoi est-ce que tu t'arrêtes tout le temps ?"
+    ] },
+  { id: "e8_4", section: "ex8",
+    prompt: "Почему ты остановилась?",
+    answers: [
+      "Pourquoi t'es-tu arrêtée ?",
+      "Pourquoi est-ce que tu t'es arrêtée ?"
+    ] },
+  { id: "e8_5", section: "ex8",
+    prompt: "Почему ты остановился, когда я тебе сказал?",
+    answers: [
+      "Pourquoi t'es-tu arrêté quand je te l'ai dit ?",
+      "Pourquoi est-ce que tu t'es arrêté quand je te l'ai dit ?"
+    ] },
+  { id: "e8_6", section: "ex8",
+    prompt: "Не останавливайтесь на каждом шагу.",
+    answers: ["Ne vous arrêtez pas à chaque pas"] },
+  { id: "e8_7", section: "ex8",
+    prompt: "Остановитесь, я не могу больше идти.",
+    answers: ["Arrêtez-vous, je ne peux plus marcher"] },
+  { id: "e8_8", section: "ex8",
+    prompt: "Если хотите, давайте остановимся здесь.",
+    answers: ["Si vous voulez, arrêtons-nous ici"] },
+  { id: "e8_9", section: "ex8",
+    prompt: "Мы решили остановиться здесь.",
+    answers: ["Nous avons décidé de nous arrêter ici"] },
+  { id: "e8_10", section: "ex8",
+    prompt: "Она уже оделась?",
+    answers: ["S'est-elle déjà habillée ?", "Est-ce qu'elle s'est déjà habillée ?", "Elle s'est déjà habillée ?"] },
+  { id: "e8_11", section: "ex8",
+    prompt: "Чем вы теперь занимаетесь?",
+    answers: [
+      "De quoi vous occupez-vous maintenant ?",
+      "Qu'est-ce que vous faites maintenant ?"
+    ] },
+  { id: "e8_12", section: "ex8",
+    prompt: "Не подходи к открытому окну.",
+    answers: ["Ne t'approche pas de la fenêtre ouverte", "Ne vous approchez pas de la fenêtre ouverte"] },
+  { id: "e8_13", section: "ex8",
+    prompt: "Вдруг дверь открылась.",
+    answers: ["Tout à coup, la porte s'est ouverte"] },
+  { id: "e8_14", section: "ex8",
+    prompt: "Я уверен, что не ошибся.",
+    answers: [
+      "Je suis sûr de ne pas m'être trompé",
+      "Je suis sûr de ne pas m'être trompée",
+      "Je suis sûr que je ne me suis pas trompé",
+      "Je suis sûr que je ne me suis pas trompée"
+    ] },
+  { id: "e8_15", section: "ex8",
+    prompt: "Я решил искупаться до завтрака.",
+    answers: ["J'ai décidé de me baigner avant le petit-déjeuner"] },
+  { id: "e8_16", section: "ex8",
+    prompt: "Я никогда не купался в море.",
+    answers: [
+      "Je ne me suis jamais baigné dans la mer",
+      "Je ne me suis jamais baignée dans la mer"
+    ] },
+  { id: "e8_17", section: "ex8",
+    prompt: "Мы вынуждены собраться еще раз.",
+    answers: [
+      "Nous sommes obligés de nous réunir encore une fois",
+      "Nous devons nous réunir encore une fois"
+    ] }
+];
+
+let correctState = {};
+try {
+  correctState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
+} catch (e) {
+  correctState = {};
+}
+
+const app = document.getElementById("app");
+const filter = document.getElementById("sectionFilter");
+const progressEl = document.getElementById("progress");
+const resetBtn = document.getElementById("resetBtn");
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(correctState));
+  } catch (e) {}
+}
+
+function normalize(s) {
+  return String(s)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[’‘`´]/g, " ")
+    .replace(/['"]/g, " ")
+    .replace(/[.,;:!?«»“”()\[\]{}]/g, " ")
+    .replace(/[-–—]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function updateProgress() {
+  const done = exercises.filter(ex => correctState[ex.id]).length;
+  progressEl.textContent = "Засчитано: " + done + " / " + exercises.length;
+}
+
+function markCorrect(id) {
+  correctState[id] = true;
+  saveState();
+  updateProgress();
+}
+
+function makeCard(ex) {
+  const meta = sectionMeta[ex.section];
+  const card = document.createElement("article");
+  card.className = "card" + (correctState[ex.id] ? " correct" : "");
+  card.dataset.id = ex.id;
+
+  const head = document.createElement("div");
+  head.className = "card-head";
+
+  const badge = document.createElement("span");
+  badge.className = "badge";
+  badge.textContent = ex.section;
+
+  const title = document.createElement("h3");
+  title.textContent = meta.title;
+
+  head.appendChild(badge);
+  head.appendChild(title);
+
+  const instr = document.createElement("p");
+  instr.className = "instruction";
+  instr.textContent = meta.instruction;
+
+  const prompt = document.createElement("p");
+  prompt.className = "prompt";
+  prompt.textContent = ex.prompt;
+
+  const ta = document.createElement("textarea");
+  ta.placeholder = "Введите ответ...";
+  ta.rows = 3;
+
+  const actions = document.createElement("div");
+  actions.className = "actions";
+
+  const checkBtn = document.createElement("button");
+  checkBtn.type = "button";
+  checkBtn.className = "btn primary";
+  checkBtn.textContent = "Проверить";
+
+  const showBtn = document.createElement("button");
+  showBtn.type = "button";
+  showBtn.className = "btn";
+  showBtn.textContent = "Показать ответ";
+
+  const selfBtn = document.createElement("button");
+  selfBtn.type = "button";
+  selfBtn.className = "btn success";
+  selfBtn.textContent = correctState[ex.id] ? "✅ Засчитано" : "Засчитать ответ";
+  selfBtn.disabled = !!correctState[ex.id];
+
+  actions.appendChild(checkBtn);
+  actions.appendChild(showBtn);
+  actions.appendChild(selfBtn);
+
+  const feedback = document.createElement("div");
+  feedback.className = "feedback";
+
+  const answer = document.createElement("div");
+  answer.className = "answer";
+  answer.hidden = true;
+  answer.textContent = "Модельный ответ: " + ex.answers.join("  /  ");
+
+  checkBtn.addEventListener("click", () => {
+    const userNorm = normalize(ta.value);
+    const ok = ex.answers.some(a => normalize(a) === userNorm);
+    answer.hidden = false;
+
+    if (ok) {
+      markCorrect(ex.id);
+      card.classList.add("correct");
+      selfBtn.disabled = true;
+      selfBtn.textContent = "✅ Засчитано";
+      feedback.textContent = "✅ Совпадает с модельным ответом.";
+      feedback.className = "feedback ok";
+    } else {
+      feedback.textContent = "⚠️ Дословного совпадения нет. Сравните с модельным ответом; если ваш вариант верный, нажмите «Засчитать ответ».";
+      feedback.className = "feedback warn";
+    }
+  });
+
+  showBtn.addEventListener("click", () => {
+    answer.hidden = false;
+    feedback.textContent = "Сверьтесь с модельным ответом.";
+    feedback.className = "feedback";
+  });
+
+  selfBtn.addEventListener("click", () => {
+    markCorrect(ex.id);
+    card.classList.add("correct");
+    selfBtn.disabled = true;
+    selfBtn.textContent = "✅ Засчитано";
+    feedback.textContent = "✅ Ответ засчитан.";
+    feedback.className = "feedback ok";
+  });
+
+  card.appendChild(head);
+  card.appendChild(instr);
+  card.appendChild(prompt);
+  card.appendChild(ta);
+  card.appendChild(actions);
+  card.appendChild(feedback);
+  card.appendChild(answer);
+
+  return card;
+}
+
+function render() {
+  const selected = filter.value;
+  app.innerHTML = "";
+
+  exercises
+    .filter(ex => selected === "all" || ex.section === selected)
+    .forEach(ex => app.appendChild(makeCard(ex)));
+
+  updateProgress();
+}
+
+Object.keys(sectionMeta).forEach(key => {
+  const opt = document.createElement("option");
+  opt.value = key;
+  opt.textContent = sectionMeta[key].title;
+  filter.appendChild(opt);
+});
+
+filter.addEventListener("change", render);
+
+resetBtn.addEventListener("click", () => {
+  if (confirm("Сбросить все засчитанные ответы?")) {
+    correctState = {};
+    saveState();
+    render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
